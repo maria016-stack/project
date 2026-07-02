@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PayBench TZ — Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#0A0E1A;--surface:#111827;--surface2:#1A2235;--border:#1F2D45;
+      --accent:#00C896;--accent2:#3B82F6;--text:#F0F4FF;--muted:#6B7B9A;
+      --success:#10B981;--warning:#F59E0B;--danger:#EF4444;
+      --platform-color:#00C896;
+    }
+    body{background:var(--bg);font-family:'Inter',sans-serif;color:var(--text);min-height:100vh}
+
+    /* SIDEBAR */
+    .sidebar{position:fixed;top:0;left:0;width:240px;height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100;padding:24px 0}
+    .sidebar-brand{padding:0 20px 20px;border-bottom:1px solid var(--border)}
+    .brand-name{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700}
+    .brand-name span{color:var(--accent)}
+    .brand-sub{font-size:11px;color:var(--muted);margin-top:2px}
+    .platform-pill{margin:14px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px}
+    .pdot{width:10px;height:10px;border-radius:50%;background:var(--platform-color);flex-shrink:0}
+    .pname{font-size:13px;font-weight:600}
+    .ptype{font-size:11px;color:var(--muted)}
+    .nav{flex:1;padding:6px 12px;overflow-y:auto}
+    .nav-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:10px 8px 6px;font-weight:600}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--muted);transition:all .15s;margin-bottom:2px;text-decoration:none}
+    .nav-item:hover,.nav-item.active{background:var(--surface2);color:var(--text)}
+    .nav-item.active{color:var(--accent)}
+    .nav-icon{font-size:15px}
+    .sidebar-footer{padding:14px 20px;border-top:1px solid var(--border)}
+    .logout-btn{width:100%;padding:9px;background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:13px;cursor:pointer;transition:all .15s}
+    .logout-btn:hover{border-color:var(--danger);color:var(--danger)}
+
+    /* MAIN */
+    .main{margin-left:240px;padding:28px 32px;min-height:100vh}
+    .page-section{display:none}
+    .page-section.active{display:block}
+
+    /* TOPBAR */
+    .topbar{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px}
+    .page-title{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700}
+    .page-subtitle{font-size:13px;color:var(--muted);margin-top:3px}
+    .date-badge{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 14px;font-size:13px;color:var(--muted);white-space:nowrap}
+
+    /* KPI CARDS */
+    .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+    .kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;position:relative;overflow:hidden;transition:border-color .2s}
+    .kpi-card:hover{border-color:rgba(0,200,150,.3)}
+    .kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--platform-color);opacity:.6}
+    .kpi-label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:8px}
+    .kpi-value{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;line-height:1}
+    .kpi-unit{font-size:13px;color:var(--muted);font-weight:400}
+    .kpi-delta{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;margin-top:7px;padding:3px 7px;border-radius:6px}
+    .delta-up{background:rgba(16,185,129,.12);color:#10B981}
+    .delta-down{background:rgba(239,68,68,.12);color:#EF4444}
+    .delta-neu{background:rgba(107,123,154,.12);color:var(--muted)}
+    .kpi-rank{position:absolute;top:14px;right:14px;font-size:11px;color:var(--muted)}
+    .rank-num{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;color:var(--accent)}
+
+    /* CHARTS */
+    .charts-grid{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:14px}
+    .charts-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px}
+    .chart-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;margin-bottom:14px}
+    .chart-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px}
+    .chart-title{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:600}
+    .chart-subtitle{font-size:12px;color:var(--muted);margin-top:2px}
+    .chart-badge{font-size:11px;padding:3px 8px;border-radius:20px;background:var(--surface2);color:var(--muted);white-space:nowrap}
+
+    /* ALERTS */
+    .alert{border-radius:10px;padding:11px 16px;font-size:13px;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+    .alert-warn{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);color:#F59E0B}
+    .alert-good{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:#10B981}
+
+    /* TABLES */
+    .data-table{width:100%;border-collapse:collapse}
+    .data-table th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:0 12px 12px;text-align:left}
+    .data-table th:not(:first-child){text-align:right}
+    .data-table td{padding:10px 12px;font-size:13px;border-top:1px solid var(--border)}
+    .data-table td:not(:first-child){text-align:right}
+    .data-table tr.me td{color:var(--accent);font-weight:600}
+    .data-table tr.me td:first-child::before{content:'▶ '}
+
+    .bar-inline{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+    .bar-track{width:60px;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+    .bar-fill{height:100%;border-radius:2px;background:var(--platform-color)}
+
+    /* REGION LIST */
+    .region-list,.fail-list{list-style:none}
+    .region-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+    .region-item:last-child{border-bottom:none}
+    .region-name{flex:1}
+    .region-bar{width:80px;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+    .region-fill{height:100%;border-radius:2px;background:var(--accent2)}
+    .fail-item{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+    .fail-item:last-child{border-bottom:none}
+    .fail-count{font-family:'Space Grotesk',sans-serif;font-weight:600;color:var(--danger)}
+
+    /* AI MODELS PAGE */
+    .model-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+    .model-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px}
+    .model-card-header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+    .model-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+    .model-name{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:600}
+    .model-algo{font-size:12px;color:var(--muted)}
+    .metric-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+    .metric-row:last-child{border-bottom:none}
+    .metric-val{font-family:'Space Grotesk',sans-serif;font-weight:700;color:var(--accent)}
+
+    .pri-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;margin-bottom:14px}
+    .pri-rank-badge{display:inline-flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 16px;margin-bottom:18px}
+    .pri-rank-num{font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:700;color:var(--accent)}
+    .pri-rank-label{font-size:13px;color:var(--muted)}
+
+    .pri-bar-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
+    .pri-bar-row:last-child{border-bottom:none}
+    .pri-plat-name{width:120px;flex-shrink:0}
+    .pri-bar-wrap{flex:1;height:8px;background:var(--border);border-radius:4px;overflow:hidden}
+    .pri-bar-inner{height:100%;border-radius:4px;transition:width .6s ease}
+    .pri-score-val{width:50px;text-align:right;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px}
+    .pri-rank-badge-small{width:24px;height:24px;border-radius:6px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--muted);flex-shrink:0}
+
+    .weights-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:16px}
+    .weight-item{background:var(--surface2);border-radius:10px;padding:14px;text-align:center}
+    .weight-pct{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;color:var(--accent)}
+    .weight-label{font-size:11px;color:var(--muted);margin-top:4px}
+
+    /* LOADING */
+    .loading{display:flex;align-items:center;justify-content:center;min-height:300px;color:var(--muted);font-size:14px;gap:10px}
+    .spinner{width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-name">Pay<span>Bench</span> TZ</div>
+    <div class="brand-sub">Payment Intelligence Platform</div>
+  </div>
+  <div class="platform-pill">
+    <div class="pdot" id="sidebarDot"></div>
+    <div><div class="pname" id="sidebarName">Loading…</div><div class="ptype" id="sidebarType"></div></div>
+  </div>
+  <nav class="nav">
+    <div class="nav-label">Analytics</div>
+    <a class="nav-item active" onclick="showSection('overview')" href="#"><span class="nav-icon">📊</span> Overview</a>
+    <a class="nav-item" onclick="showSection('trends')" href="#"><span class="nav-icon">📈</span> Monthly Trends</a>
+    <a class="nav-item" onclick="showSection('regions')" href="#"><span class="nav-icon">🗺️</span> Regional Performance</a>
+    <a class="nav-item" onclick="showSection('competitor')" href="#"><span class="nav-icon">⚖️</span> Competitor Benchmark</a>
+    <div class="nav-label">AI Models</div>
+    <a class="nav-item" onclick="showSection('aimodels')" href="#"><span class="nav-icon">🤖</span> Model Performance</a>
+    <a class="nav-item" onclick="showSection('pri')" href="#"><span class="nav-icon">🏆</span> PRI Ranking</a>
+    <a class="nav-item" onclick="showSection('fraud')" href="#"><span class="nav-icon">🛡️</span> Fraud & Risk</a>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="logout-btn" onclick="logout()">← Sign Out</button>
+  </div>
+</aside>
+
+<main class="main" id="mainContent">
+  <div class="loading"><div class="spinner"></div> Loading your dashboard…</div>
+</main>
+
+<script>
+const platform = sessionStorage.getItem('platform');
+const color    = sessionStorage.getItem('color') || '#00C896';
+if (!platform) { window.location.href = '/'; }
+document.documentElement.style.setProperty('--platform-color', color);
+document.getElementById('sidebarDot').style.background = color;
+document.getElementById('sidebarName').textContent = platform;
+function logout(){ sessionStorage.clear(); window.location.href='/'; }
+
+let charts = [];
+function destroyCharts(){ charts.forEach(c=>c.destroy()); charts=[]; }
+
+function showSection(name){
+  document.querySelectorAll('.page-section').forEach(s=>s.classList.remove('active'));
+  const sec = document.getElementById('sec-'+name);
+  if(sec) sec.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+function fmt(n){ return Number(n).toLocaleString(); }
+
+function delta(val, ind, higherBetter=true){
+  const diff = (val-ind).toFixed(1);
+  const better = higherBetter ? diff>0 : diff<0;
+  const cls = better?'delta-up':diff==0?'delta-neu':'delta-down';
+  const arrow = better?'▲':'▼';
+  return `<span class="kpi-delta ${cls}">${arrow} ${Math.abs(diff)} vs industry</span>`;
+}
+
+function chartOpts({yMin=0,suffix=''}){
+  return {
+    responsive:true,
+    plugins:{
+      legend:{labels:{color:'#6B7B9A',font:{size:12}}},
+      tooltip:{backgroundColor:'#111827',borderColor:'#1F2D45',borderWidth:1,titleColor:'#F0F4FF',bodyColor:'#6B7B9A',callbacks:{label:ctx=>` ${ctx.parsed.y}${suffix}`}}
+    },
+    scales:{
+      x:{grid:{color:'#1F2D45'},ticks:{color:'#6B7B9A',font:{size:11}}},
+      y:{min:yMin,grid:{color:'#1F2D45'},ticks:{color:'#6B7B9A',font:{size:11},callback:v=>v+suffix}}
+    }
+  };
+}
+
+async function loadDashboard(){
+  const slug = platform.replace(/ /g,'-');
+  const res  = await fetch(`/api/kpis/${slug}`);
+  if(!res.ok){ document.getElementById('mainContent').innerHTML='<p style="color:red;padding:32px">Failed to load.</p>'; return; }
+  const d = await res.json();
+  document.getElementById('sidebarType').textContent = d.type;
+  document.title = `${platform} — PayBench TZ`;
+  document.getElementById('mainContent').innerHTML = buildAllSections(d);
+  renderCharts(d);
+}
+
+function buildAllSections(d){
+  return `
+    <div id="sec-overview"   class="page-section active">${buildOverview(d)}</div>
+    <div id="sec-trends"     class="page-section">${buildTrends(d)}</div>
+    <div id="sec-regions"    class="page-section">${buildRegions(d)}</div>
+    <div id="sec-competitor" class="page-section">${buildCompetitor(d)}</div>
+    <div id="sec-aimodels"   class="page-section">${buildAIModels(d)}</div>
+    <div id="sec-pri"        class="page-section">${buildPRI(d)}</div>
+    <div id="sec-fraud"      class="page-section">${buildFraud(d)}</div>
+  `;
+}
+
+/* ── OVERVIEW ── */
+function buildOverview(d){
+  const ind=d.industry; const ranks=d.ranks; const vol=(d.total_volume_tzs/1e9).toFixed(1);
+  let alerts='';
+  if(d.success_rate < ind.success_rate)
+    alerts+=`<div class="alert alert-warn">⚠️ Your success rate (${d.success_rate}%) is below the industry average (${ind.success_rate}%). Review failure reasons in the Fraud & Risk section.</div>`;
+  else
+    alerts+=`<div class="alert alert-good">✅ Your success rate (${d.success_rate}%) is above the industry average (${ind.success_rate}%). Keep it up!</div>`;
+  if(d.avg_fraud>d.industry.avg_fraud)
+    alerts+=`<div class="alert alert-warn">⚠️ Fraud risk score (${d.avg_fraud}) is above industry average (${d.industry.avg_fraud}). See AI Models → Fraud & Risk.</div>`;
+  if(d.pri_rank<=3)
+    alerts+=`<div class="alert alert-good">🏆 Your platform ranks #${d.pri_rank} overall in the PayBench PRI (Payment Reliability Index).</div>`;
+
+  return `
+  <div class="topbar">
+    <div><div class="page-title">${platform} — Overview</div>
+    <div class="page-subtitle">KPI summary · Jan–Jun 2026 · ${fmt(d.total_transactions)} transactions</div></div>
+    <div class="date-badge">📅 Jan – Jun 2026</div>
+  </div>
+  ${alerts}
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-rank">Rank <span class="rank-num">#${ranks.success_rate.rank}</span>/${ranks.success_rate.total}</div>
+      <div class="kpi-label">Success Rate</div><div class="kpi-value">${d.success_rate}<span class="kpi-unit">%</span></div>${delta(d.success_rate,ind.success_rate,true)}</div>
+    <div class="kpi-card"><div class="kpi-rank">Rank <span class="rank-num">#${ranks.speed_seconds.rank}</span>/${ranks.speed_seconds.total}</div>
+      <div class="kpi-label">Avg Processing Speed</div><div class="kpi-value">${d.avg_speed}<span class="kpi-unit">s</span></div>${delta(d.avg_speed,ind.avg_speed,false)}</div>
+    <div class="kpi-card"><div class="kpi-rank">Rank <span class="rank-num">#${ranks.fee_percentage.rank}</span>/${ranks.fee_percentage.total}</div>
+      <div class="kpi-label">Avg Fee</div><div class="kpi-value">${d.avg_fee}<span class="kpi-unit">%</span></div>${delta(d.avg_fee,ind.avg_fee,false)}</div>
+    <div class="kpi-card"><div class="kpi-label">Total Volume</div>
+      <div class="kpi-value">${vol}<span class="kpi-unit">B TZS</span></div>
+      <span class="kpi-delta delta-neu">${fmt(d.total_transactions)} transactions</span></div>
+    <div class="kpi-card"><div class="kpi-rank">Rank <span class="rank-num">#${ranks.efficiency_score.rank}</span>/${ranks.efficiency_score.total}</div>
+      <div class="kpi-label">Efficiency Score</div><div class="kpi-value">${d.avg_efficiency}<span class="kpi-unit">/100</span></div>${delta(d.avg_efficiency,ind.avg_efficiency,true)}</div>
+    <div class="kpi-card"><div class="kpi-label">User Rating</div>
+      <div class="kpi-value">${d.avg_rating}<span class="kpi-unit">/5</span></div>${delta(d.avg_rating,ind.avg_rating,true)}</div>
+    <div class="kpi-card"><div class="kpi-label">Avg Fraud Risk</div>
+      <div class="kpi-value">${d.avg_fraud}</div>${delta(d.avg_fraud,ind.avg_fraud,false)}</div>
+    <div class="kpi-card"><div class="kpi-label">PRI Global Rank</div>
+      <div class="kpi-value">#${d.pri_rank}<span class="kpi-unit"> / ${d.pri_table.length}</span></div>
+      <span class="kpi-delta delta-neu">Score: ${d.pri_score}</span></div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-header"><div><div class="chart-title">Monthly Success Rate</div><div class="chart-subtitle">Your platform vs industry average</div></div><span class="chart-badge">6 months</span></div>
+      <canvas id="trendChart" height="200"></canvas></div>
+    <div class="chart-card"><div class="chart-header"><div><div class="chart-title">Transaction Types</div><div class="chart-subtitle">Breakdown by type</div></div></div>
+      <div style="max-width:200px;margin:0 auto"><canvas id="txTypeChart" height="200"></canvas></div></div>
+  </div>`;
+}
+
+/* ── TRENDS ── */
+function buildTrends(d){
+  return `
+  <div class="topbar"><div><div class="page-title">Monthly Trends</div>
+  <div class="page-subtitle">6-month performance across all key metrics</div></div></div>
+  <div class="charts-grid-3">
+    <div class="chart-card"><div class="chart-header"><div><div class="chart-title">Success Rate</div><div class="chart-subtitle">vs industry avg</div></div></div>
+      <canvas id="trend2Chart" height="180"></canvas></div>
+    <div class="chart-card"><div class="chart-header"><div><div class="chart-title">Transaction Volume</div><div class="chart-subtitle">Transactions per month</div></div></div>
+      <canvas id="volChart" height="180"></canvas></div>
+    <div class="chart-card"><div class="chart-header"><div><div class="chart-title">Efficiency Score</div><div class="chart-subtitle">Monthly trend</div></div></div>
+      <canvas id="effChart" height="180"></canvas></div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-header"><div><div class="chart-title">Monthly Failure Rate</div><div class="chart-subtitle">% of transactions that failed each month (AI model)</div></div></div>
+      <canvas id="failChart" height="200"></canvas></div>
+    <div class="chart-card"><div class="chart-header"><div><div class="chart-title">Monthly High-Risk Fraud %</div><div class="chart-subtitle">% flagged by fraud detection model</div></div></div>
+      <canvas id="fraudTrendChart" height="200"></canvas></div>
+  </div>`;
+}
+
+/* ── REGIONS ── */
+function buildRegions(d){
+  const maxRate=Math.max(...d.region_performance.map(r=>r.success_rate));
+  const rows=d.region_performance.map(r=>`
+    <li class="region-item">
+      <span class="region-name">${r.region}</span>
+      <div class="region-bar"><div class="region-fill" style="width:${(r.success_rate/maxRate*100).toFixed(0)}%"></div></div>
+      <span style="font-weight:600;color:${r.success_rate>=70?'#10B981':'#F59E0B'}">${r.success_rate}%</span>
+      <span style="color:var(--muted);font-size:12px">${fmt(r.transactions)} txn</span>
+    </li>`).join('');
+  return `
+  <div class="topbar"><div><div class="page-title">Regional Performance</div>
+  <div class="page-subtitle">Success rate by region (top 8 by transaction volume)</div></div></div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-header"><div><div class="chart-title">Regional Success Rates</div></div></div>
+      <canvas id="regionBarChart" height="250"></canvas></div>
+    <div class="chart-card"><div class="chart-header"><div><div class="chart-title">Region Breakdown</div><div class="chart-subtitle">Sorted by transaction volume</div></div></div>
+      <ul class="region-list">${rows}</ul></div>
+  </div>`;
+}
+
+/* ── COMPETITOR ── */
+function buildCompetitor(d){
+  const comp=d.competitor_comparison.sort((a,b)=>b.success_rate-a.success_rate);
+  const maxSr=Math.max(...comp.map(c=>c.success_rate));
+  const rows=comp.map(c=>{
+    const isMe=c.platform===platform;
+    return `<tr class="${isMe?'me':''}">
+      <td>${c.platform}</td>
+      <td><div class="bar-inline">${c.success_rate}%<div class="bar-track"><div class="bar-fill" style="width:${(c.success_rate/maxSr*100).toFixed(0)}%;background:${isMe?color:'#1F2D45'}"></div></div></div></td>
+      <td>${c.avg_speed}s</td><td>${c.avg_fee}%</td><td>${c.efficiency}</td>
+    </tr>`;}).join('');
+  return `
+  <div class="topbar"><div><div class="page-title">Competitor Benchmark</div>
+  <div class="page-subtitle">How you compare to all 8 platforms on every KPI</div></div></div>
+  <div class="chart-card" style="margin-bottom:14px">
+    <div class="chart-header"><div><div class="chart-title">Efficiency Score Comparison</div><div class="chart-subtitle">Your platform is highlighted</div></div></div>
+    <canvas id="compBarChart" height="100"></canvas></div>
+  <div class="chart-card">
+    <table class="data-table">
+      <thead><tr><th>Platform</th><th>Success Rate</th><th>Speed</th><th>Fee</th><th>Efficiency</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
+
+/* ── AI MODELS ── */
+function buildAIModels(d){
+  const mm=d.model_metrics;
+  return `
+  <div class="topbar"><div><div class="page-title">AI Model Performance</div>
+  <div class="page-subtitle">PayBench machine learning models — trained specifically for B2B benchmarking</div></div></div>
+  <div class="model-cards">
+    <div class="model-card">
+      <div class="model-card-header">
+        <div class="model-icon" style="background:rgba(239,68,68,.15)">⚠️</div>
+        <div><div class="model-name">Failure Prediction</div><div class="model-algo">${mm.failure.algo}</div></div>
+      </div>
+      <div class="metric-row"><span style="color:var(--muted)">Accuracy</span><span class="metric-val">${mm.failure.accuracy}%</span></div>
+      <div class="metric-row"><span style="color:var(--muted)">F1 Score</span><span class="metric-val">${mm.failure.f1}%</span></div>
+      <div class="metric-row"><span style="color:var(--muted)">Target</span><span style="font-size:12px;color:var(--muted)">Transaction failure</span></div>
+      <div class="metric-row"><span style="color:var(--muted)">Use</span><span style="font-size:12px;color:var(--muted)">Platform risk monitoring</span></div>
+    </div>
+    <div class="model-card">
+      <div class="model-card-header">
+        <div class="model-icon" style="background:rgba(245,158,11,.15)">🛡️</div>
+        <div><div class="model-name">Fraud Detection</div><div class="model-algo">${mm.fraud.algo}</div></div>
+      </div>
+      <div class="metric-row"><span style="color:var(--muted)">Accuracy</span><span class="metric-val">${mm.fraud.accuracy}%</span></div>
+      <div class="metric-row"><span style="color:var(--muted)">F1 Score</span><span class="metric-val">${mm.fraud.f1}%</span></div>
+      <div class="metric-row"><span style="color:var(--muted)">Target</span><span style="font-size:12px;color:var(--muted)">High-risk transactions</span></div>
+      <div class="metric-row"><span style="color:var(--muted)">Use</span><span style="font-size:12px;color:var(--muted)">Fraud monitoring per platform</span></div>
+    </div>
+    <div class="model-card">
+      <div class="model-card-header">
+        <div class="model-icon" style="background:rgba(0,200,150,.15)">🏆</div>
+        <div><div class="model-name">PRI Algorithm</div><div class="model-algo">${mm.pri.algo}</div></div>
+      </div>
+      <div class="metric-row"><span style="color:var(--muted)">Components</span><span class="metric-val">5 KPIs</span></div>
+      <div class="metric-row"><span style="color:var(--muted)">Top weight</span><span style="font-size:12px;color:var(--muted)">Success Rate (35%)</span></div>
+      <div class="metric-row"><span style="color:var(--muted)">Target</span><span style="font-size:12px;color:var(--muted)">Platform reliability rank</span></div>
+      <div class="metric-row"><span style="color:var(--muted)">Use</span><span style="font-size:12px;color:var(--muted)">BOT oversight & policy</span></div>
+    </div>
+  </div>
+  `;
+}
+
+/* ── PRI ── */
+function buildPRI(d){
+  const maxPRI=Math.max(...d.pri_table.map(r=>r.PRI));
+  const myColor=color;
+  const rows=d.pri_table.map(r=>{
+    const isMe=r.platform===platform;
+    const barColor=isMe?myColor:'#1F2D45';
+    const barBorder=isMe?myColor:'#2D3E5A';
+    return `<div class="pri-bar-row">
+      <div class="pri-rank-badge-small" style="${isMe?`background:${myColor}22;color:${myColor};border:1px solid ${myColor}44`:''}">${r.Rank}</div>
+      <div class="pri-plat-name" style="${isMe?`color:${myColor};font-weight:600`:''}">${r.platform}</div>
+      <div class="pri-bar-wrap"><div class="pri-bar-inner" style="width:${(r.PRI/maxPRI*100).toFixed(0)}%;background:${barColor};border:1px solid ${barBorder}"></div></div>
+      <div class="pri-score-val" style="${isMe?`color:${myColor}`:'color:var(--muted)'}">${r.PRI}</div>
+    </div>`;}).join('');
+
+  return `
+  <div class="topbar"><div><div class="page-title">Payment Reliability Index (PRI)</div>
+  <div class="page-subtitle">PayBench composite score — ranking all 8 Tanzanian platforms</div></div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+    <div class="pri-card">
+      <div class="chart-title" style="margin-bottom:14px">Your PRI Rank</div>
+      <div class="pri-rank-badge">
+        <div class="pri-rank-num">#${d.pri_rank}</div>
+        <div class="pri-rank-label">out of ${d.pri_table.length} platforms<br><span style="font-size:12px">Score: ${d.pri_score}</span></div>
+      </div>
+      <div class="chart-title" style="margin-bottom:12px;font-size:13px">PRI Formula Weights</div>
+      <div class="weights-grid">
+        <div class="weight-item"><div class="weight-pct">35%</div><div class="weight-label">Success Rate</div></div>
+        <div class="weight-item"><div class="weight-pct">25%</div><div class="weight-label">Efficiency</div></div>
+        <div class="weight-item"><div class="weight-pct">20%</div><div class="weight-label">Speed</div></div>
+        <div class="weight-item"><div class="weight-pct">10%</div><div class="weight-label">Cost</div></div>
+        <div class="weight-item"><div class="weight-pct">10%</div><div class="weight-label">Safety</div></div>
+      </div>
+    </div>
+    <div class="pri-card">
+      <div class="chart-title" style="margin-bottom:14px">All Platforms Ranked</div>
+      ${rows}
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-header"><div><div class="chart-title">PRI Score Comparison</div><div class="chart-subtitle">Visualised across all platforms — yours highlighted</div></div></div>
+    <canvas id="priBarChart" height="100"></canvas>
+  </div>`;
+}
+
+/* ── FRAUD ── */
+function buildFraud(d){
+  const failRows=Object.entries(d.failure_reasons).map(([r,c])=>
+    `<li class="fail-item"><span>${r}</span><span class="fail-count">${c}</span></li>`).join('');
+  return `
+  <div class="topbar"><div><div class="page-title">Fraud & Risk Analysis</div>
+  <div class="page-subtitle">Fraud detection model results and failure breakdown</div></div></div>
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-header"><div><div class="chart-title">Fraud Risk Distribution</div><div class="chart-subtitle">Low / Medium / High risk classification</div></div></div>
+      <div style="max-width:240px;margin:0 auto"><canvas id="fraudDonutChart" height="240"></canvas></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;text-align:center;font-size:13px">
+        <div><div style="color:#10B981;font-family:Space Grotesk;font-size:20px;font-weight:700">${fmt(d.fraud.low)}</div><div style="color:var(--muted)">Low Risk</div></div>
+        <div><div style="color:#F59E0B;font-family:Space Grotesk;font-size:20px;font-weight:700">${fmt(d.fraud.medium)}</div><div style="color:var(--muted)">Medium Risk</div></div>
+        <div><div style="color:#EF4444;font-family:Space Grotesk;font-size:20px;font-weight:700">${fmt(d.fraud.high)}</div><div style="color:var(--muted)">High Risk</div></div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header"><div><div class="chart-title">Top Failure Reasons</div><div class="chart-subtitle">Why transactions fail on your platform</div></div></div>
+      <ul class="fail-list">${failRows}</ul>
+    </div>
+  </div>`;
+}
+
+/* ── RENDER CHARTS ── */
+function renderCharts(d){
+  const months  = d.monthly_trend.map(m=>m.month);
+  const srVals  = d.monthly_trend.map(m=>m.success_rate);
+  const volVals = d.monthly_trend.map(m=>m.transactions);
+  const effVals = d.monthly_trend.map(m=>m.efficiency);
+  const failPct = d.monthly_trend.map(m=>m.failure_pct);
+  const fraudPct= d.monthly_trend.map(m=>m.fraud_pct);
+
+  // overview trend
+  if(document.getElementById('trendChart'))
+    charts.push(new Chart(document.getElementById('trendChart'),{type:'line',data:{labels:months,datasets:[
+      {label:platform,data:srVals,borderColor:color,backgroundColor:color+'22',fill:true,tension:.4,pointRadius:4,pointBackgroundColor:color,borderWidth:2},
+      {label:'Industry Avg',data:months.map(()=>d.industry.success_rate),borderColor:'#3B82F6',borderDash:[5,4],borderWidth:1.5,pointRadius:0,fill:false}
+    ]},options:chartOpts({yMin:50,suffix:'%'})}));
+
+  // tx types
+  if(document.getElementById('txTypeChart')){
+    const txL=Object.keys(d.transaction_types),txV=Object.values(d.transaction_types);
+    charts.push(new Chart(document.getElementById('txTypeChart'),{type:'pie',data:{labels:txL,datasets:[{data:txV,backgroundColor:['#00C896','#3B82F6','#F59E0B','#EF4444','#8B5CF6'],borderWidth:0}]},options:{plugins:{legend:{position:'bottom',labels:{color:'#6B7B9A',font:{size:11},boxWidth:10}}}}}));
+  }
+
+  // trends page charts
+  if(document.getElementById('trend2Chart'))
+    charts.push(new Chart(document.getElementById('trend2Chart'),{type:'line',data:{labels:months,datasets:[
+      {label:platform,data:srVals,borderColor:color,backgroundColor:color+'22',fill:true,tension:.4,pointRadius:4,pointBackgroundColor:color,borderWidth:2},
+      {label:'Industry',data:months.map(()=>d.industry.success_rate),borderColor:'#3B82F6',borderDash:[5,4],borderWidth:1.5,pointRadius:0,fill:false}
+    ]},options:chartOpts({yMin:50,suffix:'%'})}));
+
+  if(document.getElementById('volChart'))
+    charts.push(new Chart(document.getElementById('volChart'),{type:'bar',data:{labels:months,datasets:[{label:'Transactions',data:volVals,backgroundColor:color+'66',borderColor:color,borderWidth:1.5,borderRadius:5}]},options:chartOpts({suffix:''})}));
+
+  if(document.getElementById('effChart'))
+    charts.push(new Chart(document.getElementById('effChart'),{type:'line',data:{labels:months,datasets:[{label:'Efficiency',data:effVals,borderColor:'#8B5CF6',backgroundColor:'#8B5CF622',fill:true,tension:.4,pointRadius:4,pointBackgroundColor:'#8B5CF6',borderWidth:2}]},options:chartOpts({yMin:60,suffix:''})}));
+
+  if(document.getElementById('failChart'))
+    charts.push(new Chart(document.getElementById('failChart'),{type:'bar',data:{labels:months,datasets:[{label:'Failure %',data:failPct,backgroundColor:'#EF444466',borderColor:'#EF4444',borderWidth:1.5,borderRadius:5}]},options:chartOpts({yMin:0,suffix:'%'})}));
+
+  if(document.getElementById('fraudTrendChart'))
+    charts.push(new Chart(document.getElementById('fraudTrendChart'),{type:'line',data:{labels:months,datasets:[{label:'High-Risk Fraud %',data:fraudPct,borderColor:'#F59E0B',backgroundColor:'#F59E0B22',fill:true,tension:.4,pointRadius:4,pointBackgroundColor:'#F59E0B',borderWidth:2}]},options:chartOpts({yMin:0,suffix:'%'})}));
+
+  // regions
+  if(document.getElementById('regionBarChart')){
+    const rnames=d.region_performance.map(r=>r.region);
+    const rrates=d.region_performance.map(r=>r.success_rate);
+    charts.push(new Chart(document.getElementById('regionBarChart'),{type:'bar',data:{labels:rnames,datasets:[{label:'Success Rate %',data:rrates,backgroundColor:color+'88',borderColor:color,borderWidth:1.5,borderRadius:5}]},options:chartOpts({yMin:50,suffix:'%'})}));
+  }
+
+  // competitor
+  if(document.getElementById('compBarChart')){
+    const comp=d.competitor_comparison.sort((a,b)=>b.efficiency-a.efficiency);
+    charts.push(new Chart(document.getElementById('compBarChart'),{type:'bar',data:{labels:comp.map(c=>c.platform),datasets:[{label:'Efficiency Score',data:comp.map(c=>c.efficiency),backgroundColor:comp.map(c=>c.platform===platform?color:'#1F2D45'),borderColor:comp.map(c=>c.platform===platform?color:'#2D3E5A'),borderWidth:1.5,borderRadius:5}]},options:chartOpts({yMin:70,suffix:''})}));
+  }
+
+  // PRI
+  if(document.getElementById('priBarChart')){
+    const pt=d.pri_table;
+    charts.push(new Chart(document.getElementById('priBarChart'),{type:'bar',data:{labels:pt.map(r=>r.platform),datasets:[{label:'PRI Score',data:pt.map(r=>r.PRI),backgroundColor:pt.map(r=>r.platform===platform?color:'#1F2D45'),borderColor:pt.map(r=>r.platform===platform?color:'#2D3E5A'),borderWidth:1.5,borderRadius:5}]},options:chartOpts({yMin:35,suffix:''})}));
+  }
+
+  // fraud donut
+  if(document.getElementById('fraudDonutChart'))
+    charts.push(new Chart(document.getElementById('fraudDonutChart'),{type:'doughnut',data:{labels:['Low Risk','Medium Risk','High Risk'],datasets:[{data:[d.fraud.low,d.fraud.medium,d.fraud.high],backgroundColor:['#10B981','#F59E0B','#EF4444'],borderWidth:0,hoverOffset:6}]},options:{plugins:{legend:{labels:{color:'#6B7B9A',font:{size:12}}}},cutout:'65%'}}));
+}
+
+loadDashboard();
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "failure": {
+    "name": "Failure Prediction",
+    "algo": "Random Forest (300 trees)",
+    "accuracy": 69.1,
+    "f1": 4.8
+  },
+  "fraud": {
+    "name": "Fraud Detection",
+    "algo": "Random Forest (300 trees)",
+    "accuracy": 87.8,
+    "f1": 79.5
+  },
+  "pri": {
+    "name": "PRI Ranking Algorithm",
+    "algo": "Weighted KPI Formula"
+  }
+}
